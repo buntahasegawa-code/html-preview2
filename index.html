@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EC指標ダッシュボード</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- ヘッダー -->
+        <header class="dashboard-header">
+            <h1>EC指標ダッシュボード</h1>
+            <p class="subtitle">KGI・KPIの可視化とGenAI導入効果の分析</p>
+        </header>
+
+        <!-- セクション1: KGI推移 -->
+        <section class="dashboard-section">
+            <h2 class="section-title">#KGI推移</h2>
+            <div class="card">
+                <div class="card-header">
+                    <h3>売上推移（目標に対しての進捗）</h3>
+                </div>
+                <div class="filter-section-inline" style="margin-bottom: 10px;">
+                    <div class="filter-group">
+                        <label for="periodFilter1">集計期間:</label>
+                        <select id="periodFilter1">
+                            <option value="all">全期間</option>
+                            <option value="last3months">直近3ヶ月</option>
+                            <option value="last6months">直近6ヶ月</option>
+                            <option value="last12months">直近12ヶ月</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="categoryFilter1">カテゴリ:</label>
+                        <select id="categoryFilter1">
+                            <option value="all">全て</option>
+                            <option value="apparel">アパレル</option>
+                            <option value="cosmetics">コスメ</option>
+                            <option value="electronics">家電</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- セクション2: 主要KPI状況 -->
+        <section class="dashboard-section">
+            <h2 class="section-title">#主要KPI状況</h2>
+            
+            <!-- KPIツリー -->
+            <div class="card" style="margin-bottom: 30px;">
+                <div class="card-header">
+                    <h3>KPIツリー</h3>
+                </div>
+                <div class="filter-section-inline" style="margin-bottom: 10px;">
+                    <div class="filter-group">
+                        <label for="periodFilterKPI">集計期間:</label>
+                        <select id="periodFilterKPI">
+                            <option value="all">全期間</option>
+                            <option value="last3months">直近3ヶ月</option>
+                            <option value="last6months">直近6ヶ月</option>
+                            <option value="last12months">直近12ヶ月</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>検索利用有無:</label>
+                        <div class="radio-group">
+                            <label><input type="radio" name="searchUsageFilterKPI" value="noSearch">検索未利用</label>
+                            <label><input type="radio" name="searchUsageFilterKPI" value="normalSearch">普通検索利用</label>
+                            <label><input type="radio" name="searchUsageFilterKPI" value="aiSearch">AI検索利用</label>
+                            <label><input type="radio" name="searchUsageFilterKPI" value="all" checked>未指定</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="kpi-tree-container">
+                        <div class="kpi-tree">
+                            <!-- 0階層目: 売上 -->
+                            <div class="kpi-level-0">
+                                <div class="kpi-node kpi-node-level-0">
+                                    <div class="kpi-node-label">売上</div>
+                                    <div class="kpi-node-value" id="revenueValue">-</div>
+                                    <div class="kpi-node-change" id="revenueChange">-</div>
+                                </div>
+                            </div>
+                            
+                            <!-- 1階層目: セッション数、購入率、購入単価 -->
+                            <div class="kpi-level-1">
+                                <!-- セッション数とその子要素 -->
+                                <div class="kpi-parent-group">
+                                    <div class="kpi-node kpi-node-level-1">
+                                        <div class="kpi-node-label">セッション数</div>
+                                        <div class="kpi-node-value" id="sessionCountValue">-</div>
+                                        <div class="kpi-node-change" id="sessionCountChange">-</div>
+                                    </div>
+                                    <div class="kpi-node-group">
+                                        <div class="kpi-node kpi-node-level-2">
+                                            <div class="kpi-node-label">オーガニック</div>
+                                            <div class="kpi-node-value" id="organicSessionValue">-</div>
+                                            <div class="kpi-node-change" id="organicSessionChange">-</div>
+                                        </div>
+                                        <div class="kpi-node kpi-node-level-2">
+                                            <div class="kpi-node-label">オウンド</div>
+                                            <div class="kpi-node-value" id="ownedSessionValue">-</div>
+                                            <div class="kpi-node-change" id="ownedSessionChange">-</div>
+                                        </div>
+                                        <div class="kpi-node kpi-node-level-2">
+                                            <div class="kpi-node-label">SNS</div>
+                                            <div class="kpi-node-value" id="snsSessionValue">-</div>
+                                            <div class="kpi-node-change" id="snsSessionChange">-</div>
+                                        </div>
+                                        <div class="kpi-node kpi-node-level-2">
+                                            <div class="kpi-node-label">その他</div>
+                                            <div class="kpi-node-value" id="otherSessionValue">-</div>
+                                            <div class="kpi-node-change" id="otherSessionChange">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 購買率とその子要素 -->
+                                <div class="kpi-parent-group">
+                                    <div class="kpi-node kpi-node-level-1">
+                                        <div class="kpi-node-label">購買率</div>
+                                        <div class="kpi-node-value" id="purchaseRateValue">-</div>
+                                        <div class="kpi-node-change" id="purchaseRateChange">-</div>
+                                    </div>
+                                    <div class="kpi-node-group">
+                                        <div class="kpi-node kpi-node-level-2">
+                                            <div class="kpi-node-label">商品表示率</div>
+                                            <div class="kpi-node-value" id="productViewRateValue">-</div>
+                                            <div class="kpi-node-change" id="productViewRateChange">-<span class="kpi-change-label">前月比</span></div>
+                                        </div>
+                                        <div class="kpi-node kpi-node-level-2">
+                                            <div class="kpi-node-label">カート追加率</div>
+                                            <div class="kpi-node-value" id="cartAddRateValue">-</div>
+                                            <div class="kpi-node-change" id="cartAddRateChange">-</div>
+                                        </div>
+                                        <div class="kpi-node kpi-node-level-2">
+                                            <div class="kpi-node-label">決済完了率</div>
+                                            <div class="kpi-node-value" id="purchaseCompleteRateValue">-</div>
+                                            <div class="kpi-node-change" id="purchaseCompleteRateChange">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 購買単価とその子要素 -->
+                                <div class="kpi-parent-group">
+                                    <div class="kpi-node kpi-node-level-1">
+                                        <div class="kpi-node-label">購買単価</div>
+                                        <div class="kpi-node-value" id="purchasePriceValue">-</div>
+                                        <div class="kpi-node-change" id="purchasePriceChange">-</div>
+                                    </div>
+                                    <div class="kpi-node-group">
+                                        <div class="kpi-node kpi-node-level-2">
+                                            <div class="kpi-node-label">購買点数</div>
+                                            <div class="kpi-node-value" id="purchaseItemCountValue">-</div>
+                                            <div class="kpi-node-change" id="purchaseItemCountChange">-</div>
+                                        </div>
+                                        <div class="kpi-node kpi-node-level-2">
+                                            <div class="kpi-node-label">点単価</div>
+                                            <div class="kpi-node-value" id="itemPriceValue">-</div>
+                                            <div class="kpi-node-change" id="itemPriceChange">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 時系列推移グラフ（縦並び） -->
+            <div class="main-kpi-trend-container">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>セッション数推移</h3>
+                    </div>
+                    <div class="filter-section-inline" style="margin-bottom: 10px;">
+                        <div class="filter-group">
+                            <label for="periodFilterSession">集計期間:</label>
+                            <select id="periodFilterSession">
+                                <option value="all">全期間</option>
+                                <option value="last3months">直近3ヶ月</option>
+                                <option value="last6months">直近6ヶ月</option>
+                                <option value="last12months">直近12ヶ月</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>検索利用有無:</label>
+                            <div class="radio-group">
+                                <label><input type="checkbox" name="searchUsageSession" value="noSearch" checked>検索未利用</label>
+                                <label><input type="checkbox" name="searchUsageSession" value="normalSearch" checked>普通検索利用</label>
+                                <label><input type="checkbox" name="searchUsageSession" value="aiSearch" checked>AI検索利用</label>
+                                <label><input type="checkbox" name="searchUsageSession" value="all" checked>未指定</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="sessionTrendChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>購買率推移</h3>
+                    </div>
+                    <div class="filter-section-inline" style="margin-bottom: 10px;">
+                        <div class="filter-group">
+                            <label for="periodFilterPurchaseRate">集計期間:</label>
+                            <select id="periodFilterPurchaseRate">
+                                <option value="all">全期間</option>
+                                <option value="last3months">直近3ヶ月</option>
+                                <option value="last6months">直近6ヶ月</option>
+                                <option value="last12months">直近12ヶ月</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="categoryFilterPurchaseRate">カテゴリ:</label>
+                            <select id="categoryFilterPurchaseRate">
+                                <option value="all">全て</option>
+                                <option value="apparel">アパレル</option>
+                                <option value="cosmetics">コスメ</option>
+                                <option value="electronics">家電</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>検索利用有無:</label>
+                            <div class="radio-group">
+                                <label><input type="checkbox" name="searchUsagePurchaseRate" value="noSearch" checked>検索未利用</label>
+                                <label><input type="checkbox" name="searchUsagePurchaseRate" value="normalSearch" checked>普通検索利用</label>
+                                <label><input type="checkbox" name="searchUsagePurchaseRate" value="aiSearch" checked>AI検索利用</label>
+                                <label><input type="checkbox" name="searchUsagePurchaseRate" value="all" checked>未指定</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="purchaseRateTrendMainChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>購買単価推移</h3>
+                    </div>
+                    <div class="filter-section-inline" style="margin-bottom: 10px;">
+                        <div class="filter-group">
+                            <label for="periodFilterPurchasePrice">集計期間:</label>
+                            <select id="periodFilterPurchasePrice">
+                                <option value="all">全期間</option>
+                                <option value="last3months">直近3ヶ月</option>
+                                <option value="last6months">直近6ヶ月</option>
+                                <option value="last12months">直近12ヶ月</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="categoryFilterPurchasePrice">カテゴリ:</label>
+                            <select id="categoryFilterPurchasePrice">
+                                <option value="all">全て</option>
+                                <option value="apparel">アパレル</option>
+                                <option value="cosmetics">コスメ</option>
+                                <option value="electronics">家電</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>検索利用有無:</label>
+                            <div class="radio-group">
+                                <label><input type="checkbox" name="searchUsagePurchasePrice" value="noSearch" checked>検索未利用</label>
+                                <label><input type="checkbox" name="searchUsagePurchasePrice" value="normalSearch" checked>普通検索利用</label>
+                                <label><input type="checkbox" name="searchUsagePurchasePrice" value="aiSearch" checked>AI検索利用</label>
+                                <label><input type="checkbox" name="searchUsagePurchasePrice" value="all" checked>未指定</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="purchasePriceTrendMainChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- セクション3: サブKPI状況 -->
+        <section class="dashboard-section">
+            <h2 class="section-title">#サブKPI状況</h2>
+            
+            <!-- 長文検索時の離脱率 -->
+            <div class="card" style="margin-bottom: 20px;">
+                <div class="card-header">
+                    <h3>長文検索時の離脱率</h3>
+                    <p class="card-description">GenAI導入前後で比較</p>
+                </div>
+                <div class="filter-section-inline" style="margin-bottom: 10px;">
+                    <div class="filter-group">
+                        <label for="periodFilterLongSearch">集計期間:</label>
+                        <select id="periodFilterLongSearch">
+                            <option value="all">全期間</option>
+                            <option value="last3months">直近3ヶ月</option>
+                            <option value="last6months">直近6ヶ月</option>
+                            <option value="last12months">直近12ヶ月</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="longSearchBounceRateChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- 検索ワード別の検索数、CTR、CVR -->
+            <div class="card" style="margin-bottom: 20px;">
+                <div class="card-header">
+                    <h3>検索ワード別の検索数、CTR、CVR</h3>
+                </div>
+                <div class="filter-section-inline" style="margin-bottom: 10px;">
+                    <div class="filter-group">
+                        <label for="periodFilterSearchWord">集計期間:</label>
+                        <select id="periodFilterSearchWord">
+                            <option value="all">全期間</option>
+                            <option value="last3months">直近3ヶ月</option>
+                            <option value="last6months">直近6ヶ月</option>
+                            <option value="last12months">直近12ヶ月</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>検索利用有無:</label>
+                        <div class="radio-group">
+                            <label><input type="radio" name="searchUsageFilterSearchWord" value="noSearch">検索未利用</label>
+                            <label><input type="radio" name="searchUsageFilterSearchWord" value="normalSearch">普通検索利用</label>
+                            <label><input type="radio" name="searchUsageFilterSearchWord" value="aiSearch">AI検索利用</label>
+                            <label><input type="radio" name="searchUsageFilterSearchWord" value="all" checked>未指定</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="ranking-table-container">
+                        <table class="ranking-table" id="searchWordRankingTable">
+                            <thead>
+                                <tr>
+                                    <th>順位</th>
+                                    <th>検索ワード</th>
+                                    <th class="sortable" data-sort="searchCount">検索数 <span class="sort-indicator">↕</span></th>
+                                    <th class="sortable" data-sort="ctr">CTR (%) <span class="sort-indicator">↕</span></th>
+                                    <th class="sortable" data-sort="cvr">CVR (%) <span class="sort-indicator">↕</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="searchWordRankingBody">
+                                <!-- ランキングデータがここに挿入されます -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- PV数の推移 -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>PV数推移</h3>
+                </div>
+                <div class="filter-section-inline" style="margin-bottom: 10px;">
+                    <div class="filter-group">
+                        <label for="periodFilterPV">集計期間:</label>
+                        <select id="periodFilterPV">
+                            <option value="all">全期間</option>
+                            <option value="last3months">直近3ヶ月</option>
+                            <option value="last6months">直近6ヶ月</option>
+                            <option value="last12months">直近12ヶ月</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="categoryFilterPV">カテゴリ:</label>
+                        <select id="categoryFilterPV">
+                            <option value="all">全て</option>
+                            <option value="apparel">アパレル</option>
+                            <option value="cosmetics">コスメ</option>
+                            <option value="electronics">家電</option>
+                        </select>
+                    </div>
+                        <div class="filter-group">
+                            <label>検索利用有無:</label>
+                            <div class="radio-group">
+                                <label><input type="checkbox" name="searchUsagePV" value="noSearch" checked>検索未利用</label>
+                                <label><input type="checkbox" name="searchUsagePV" value="normalSearch" checked>普通検索利用</label>
+                                <label><input type="checkbox" name="searchUsagePV" value="aiSearch" checked>AI検索利用</label>
+                                <label><input type="checkbox" name="searchUsagePV" value="all" checked>未指定</label>
+                            </div>
+                        </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="pvTrendChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- セクション4: GenAI利用状況 -->
+        <section class="dashboard-section">
+            <h2 class="section-title">#GenAI利用状況</h2>
+            <div class="filter-section-inline">
+                <div class="filter-group">
+                    <label for="periodFilter4">集計期間:</label>
+                    <select id="periodFilter4">
+                        <option value="all">全期間</option>
+                        <option value="last3months">直近3ヶ月</option>
+                        <option value="last6months">直近6ヶ月</option>
+                        <option value="last12months">直近12ヶ月</option>
+                    </select>
+                </div>
+            </div>
+            <div class="genai-vertical-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>AI検索の利用率</h3>
+                        <p class="card-description">普通検索の利用率との対比</p>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="aiSearchUsageChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>検索ワードの平均文字数</h3>
+                        <p class="card-description">普通検索とAI検索の比較</p>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="searchWordLengthChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>0件検索時のAIレコメンドのCTR</h3>
+                        <p class="card-description">0件ヒット時のAIレコメンド効果</p>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="zeroHitAICTRChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>FB数（グッドマーク・バッドマーク）</h3>
+                        <p class="card-description">ユーザーフィードバックの推移</p>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="feedbackChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>別カテゴリ商品レコメンド購買率</h3>
+                        <p class="card-description">AI検索ワードとは別カテゴリ商品の購買率</p>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="crossCategoryPurchaseRateChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="dashboard.js"></script>
+    <script src="kpi_tree_lines.js"></script>
+</body>
+</html>
